@@ -1,0 +1,12 @@
+[Unit]
+Description=Market news scanner
+After=network-online.target
+
+[Service]
+WorkingDirectory=__APP_DIR__
+ExecStart=/usr/bin/python3 -m scanner.server
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

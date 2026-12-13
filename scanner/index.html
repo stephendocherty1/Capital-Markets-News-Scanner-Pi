@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market News Scanner</title>
+<style>
+  :root {
+    --bg: #0a0e16; --panel: #111827; --panel2: #151e31; --line: #223049; --text: #e7ecf6; --muted: #8592ad;
+    --pos: #22c55e; --neg: #ef4444; --neu: #64748b; --brand: #38bdf8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(1100px 500px at 15% -10%, #132039 0%, var(--bg) 60%); color: var(--text);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 16px; min-height: 100vh; }
+  a { color: inherit; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 650; }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #3b2a0a; color: #f59e0b; display: none; }
+  .status { margin-left: auto; color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pos); display: inline-block; }
+  .dot.busy { background: #f59e0b; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .3 } }
+  button.btn { background: #1d2a44; color: var(--text); border: 1px solid var(--line); border-radius: 9px; padding: 6px 12px; font: inherit; font-size: 12px; cursor: pointer; }
+  button.btn:hover { background: #24345a; }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+  .card { background: linear-gradient(180deg, var(--panel2), var(--panel)); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .kpi .k { font-size: 11px; text-transform: uppercase; letter-spacing: .9px; color: var(--muted); }
+  .kpi .v { font-size: 28px; font-weight: 700; margin-top: 2px; }
+  .kpi .s { font-size: 12px; color: var(--muted); }
+  .mood-bar { height: 8px; border-radius: 99px; margin-top: 10px; position: relative;
+              background: linear-gradient(90deg, var(--neg), #f59e0b 35%, var(--neu) 50%, #84cc16 65%, var(--pos)); }
+  .mood-pin { position: absolute; top: -4px; width: 4px; height: 16px; border-radius: 2px; background: #fff; box-shadow: 0 0 8px #fff; transition: left .6s; }
+
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .chip { border: 1px solid var(--line); background: #0f1626; color: var(--muted); border-radius: 99px; padding: 4px 10px; font-size: 12px; cursor: pointer; user-select: none; }
+  .chip.on { color: #0a0e16; font-weight: 600; }
+  .chip .n { opacity: .7; margin-left: 4px; }
+  .search { flex: 1; min-width: 160px; background: #0f1626; border: 1px solid var(--line); color: var(--text); border-radius: 9px; padding: 7px 10px; font: inherit; }
+  .seg { display: flex; background: #0f1626; border: 1px solid var(--line); border-radius: 9px; padding: 2px; }
+  .seg button { background: none; border: 0; color: var(--muted); font: inherit; font-size: 12px; padding: 4px 9px; border-radius: 7px; cursor: pointer; }
+  .seg button.on { background: var(--line); color: var(--text); }
+
+  .story { display: grid; grid-template-columns: 4px 1fr auto; gap: 12px; padding: 12px; border-radius: 12px; background: #0f1626; border: 1px solid #1a2540; margin-bottom: 8px; }
+  .story.watch { border-color: #a16207; background: linear-gradient(90deg, #1f1a0a, #0f1626 40%); }
+  .stripe { border-radius: 4px; }
+  .story h3 { margin: 0 0 4px; font-size: 14.5px; font-weight: 600; line-height: 1.35; }
+  .meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .tag { font-size: 10.5px; padding: 1px 7px; border-radius: 99px; font-weight: 600; }
+  .wtag { background: #422006; color: #fbbf24; }
+  .score { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: 15px; }
+  .sent { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .empty { color: var(--muted); padding: 30px; text-align: center; }
+
+  .side .card { margin-bottom: 12px; }
+  .side h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .9px; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+  .bar-row { display: grid; grid-template-columns: 92px 1fr 28px; gap: 8px; align-items: center; font-size: 12px; margin-bottom: 6px; }
+  .bar { height: 10px; border-radius: 99px; background: #0f1626; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 99px; transition: width .6s; }
+  #moodChart { width: 100%; height: 110px; display: block; }
+  .feed { display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 3px 0; }
+  .feed .n { margin-left: auto; color: var(--muted); }
+  .feed .err { color: #fca5a5; font-size: 11px; }
+  footer { color: var(--muted); font-size: 11px; margin-top: 10px; text-align: center; }
+
+  @media (max-width: 900px) { .main { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <span style="font-size:20px">📡</span>
+  <h1>Market News Scanner</h1>
+  <span class="badge" id="demo">DEMO · fictional data</span>
+  <div class="status"><span class="dot" id="dot"></span><span id="statusText">Loading…</span>
+    <button class="btn" id="scanBtn">↻ Scan now</button></div>
+</header>
+
+<section class="kpis">
+  <div class="card kpi"><div class="k">Stories</div><div class="v" id="kTotal">–</div><div class="s" id="kTotalS">last 24 hours</div></div>
+  <div class="card kpi"><div class="k">Deals (ECM + DCM)</div><div class="v" id="kDeals">–</div><div class="s" id="kDealsS">&nbsp;</div></div>
+  <div class="card kpi"><div class="k">Watchlist hits</div><div class="v" id="kWatch">–</div><div class="s" id="kWatchS">&nbsp;</div></div>
+  <div class="card kpi"><div class="k">Market mood</div><div class="v" id="kMood">–</div>
+    <div class="mood-bar"><span class="mood-pin" id="moodPin" style="left:50%"></span></div></div>
+</section>
+
+<section class="main">
+  <div>
+    <div class="filters" id="cats"></div>
+    <div class="filters">
+      <input class="search" id="search" placeholder="Search headlines…">
+      <span class="chip" id="watchOnly">⭐ Watchlist only</span>
+      <div class="seg" id="sort"><button data-v="score" class="on">Top</button><button data-v="time">Latest</button></div>
+      <div class="seg" id="hours"><button data-v="6">6h</button><button data-v="24" class="on">24h</button><button data-v="72">3d</button><button data-v="168">7d</button></div>
+    </div>
+    <div id="list"></div>
+  </div>
+  <aside class="side">
+    <div class="card"><h2>Category mix</h2><div id="catBars"></div></div>
+    <div class="card"><h2>Mood by hour</h2><canvas id="moodChart"></canvas>
+      <div class="meta" style="justify-content:space-between;margin-top:4px"><span>24h ago</span><span><span class="sent" style="background:var(--pos)"></span> positive &nbsp;<span class="sent" style="background:var(--neg)"></span> negative</span><span>now</span></div></div>
+    <div class="card"><h2>Watchlist</h2><div id="watchBars"></div></div>
+    <div class="card"><h2>Feed health</h2><div id="feeds"></div></div>
+  </aside>
+</section>
+<footer>Free public RSS feeds only · rule-based tagging, no paid APIs · headlines link to the original source</footer>
+
+<script>
+const COLORS = { ECM: '#22c55e', DCM: '#38bdf8', 'M&A': '#a78bfa', Warning: '#ef4444', Macro: '#f59e0b',
+                 Tokenisation: '#2dd4bf', AI: '#f472b6', Results: '#94a3b8' };
+const ORDER = ['ECM', 'DCM', 'M&A', 'Warning', 'Results', 'Macro', 'Tokenisation', 'AI'];
+const state = { category: '', watch: false, sort: 'score', hours: 24, q: '' };
+try { Object.assign(state, JSON.parse(localStorage.getItem('mns') || '{}'), { q: '' }); } catch (e) {}
+const save = () => { try { localStorage.setItem('mns', JSON.stringify(state)); } catch (e) {} };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function ago(ts) {
+  const s = Math.max(0, Date.now() / 1000 - ts);
+  if (s < 90) return 'just now';
+  if (s < 3600) return Math.round(s / 60) + 'm ago';
+  if (s < 86400) return Math.round(s / 3600) + 'h ago';
+  return Math.round(s / 86400) + 'd ago';
+}
+const scoreColor = n => n >= 8 ? '#ef4444' : n >= 6 ? '#f59e0b' : n >= 4 ? '#38bdf8' : '#334155';
+const sentColor = l => l === 'positive' ? 'var(--pos)' : l === 'negative' ? 'var(--neg)' : 'var(--neu)';
+
+function segs(id, key) {
+  document.querySelectorAll(`#${id} button`).forEach(b => {
+    b.classList.toggle('on', String(state[key]) === b.dataset.v);
+    b.onclick = () => { state[key] = key === 'hours' ? +b.dataset.v : b.dataset.v; save(); segs(id, key); load(); };
+  });
+}
+segs('sort', 'sort'); segs('hours', 'hours');
+$('watchOnly').classList.toggle('on', state.watch);
+$('watchOnly').style.background = state.watch ? '#fbbf24' : '';
+$('watchOnly').onclick = () => { state.watch = !state.watch; save(); $('watchOnly').classList.toggle('on', state.watch);
+  $('watchOnly').style.background = state.watch ? '#fbbf24' : ''; load(); };
+let t; $('search').oninput = e => { clearTimeout(t); t = setTimeout(() => { state.q = e.target.value.trim(); loadList(); }, 250); };
+$('scanBtn').onclick = async () => { await fetch('/api/scan', { method: 'POST' }); $('dot').classList.add('busy'); setTimeout(load, 4000); };
+
+function renderCats(stats) {
+  const chips = [`<span class="chip ${state.category ? '' : 'on'}" data-c="" style="${state.category ? '' : 'background:#e7ecf6'}">All<span class="n">${stats.total}</span></span>`];
+  ORDER.forEach(c => {
+    const n = stats.categories[c] || 0, on = state.category === c;
+    chips.push(`<span class="chip ${on ? 'on' : ''}" data-c="${c}" style="${on ? `background:${COLORS[c]}` : `border-color:${COLORS[c]}55`}">${c}<span class="n">${n}</span></span>`);
+  });
+  $('cats').innerHTML = chips.join('');
+  $('cats').querySelectorAll('.chip').forEach(el => el.onclick = () => { state.category = el.dataset.c; save(); load(); });
+}
+
+let feedState = { total: 0, failing: 0 };
+function renderList(items) {
+  if (!items.length) {
+    const msg = feedState.total && feedState.failing === feedState.total
+      ? 'No feeds could be reached. Check the Pi is online, then run <code>python3 -m scanner.check</code> to test each source.'
+      : !feedState.total ? 'Running the first scan… stories will appear in a moment.'
+      : 'No stories match. Try a wider time range or another category.';
+    $('list').innerHTML = `<div class="empty">${msg}</div>`; return;
+  }
+  $('list').innerHTML = items.map(a => {
+    const main = ORDER.find(c => a.categories.includes(c));
+    const tags = a.categories.map(c => `<span class="tag" style="background:${COLORS[c]}22;color:${COLORS[c]}">${c}</span>`).join('');
+    const watch = a.watch_hits.map(w => `<span class="tag wtag">⭐ ${esc(w)}</span>`).join('');
+    const more = a.sources.length > 1 ? `<span title="${esc(a.sources.join(', '))}">· +${a.sources.length - 1} more source${a.sources.length > 2 ? 's' : ''}</span>` : '';
+    const title = a.link ? `<a href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.title)}</a>` : esc(a.title);
+    return `<div class="story ${a.watch_hits.length ? 'watch' : ''}">
+      <div class="stripe" style="background:${main ? COLORS[main] : '#334155'}"></div>
+      <div><h3>${title}</h3>
+        <div class="meta"><span class="sent" style="background:${sentColor(a.sentiment_label)}" title="${a.sentiment_label}"></span>
+          <span>${esc(a.publisher)}</span><span>· ${ago(a.published || a.first_seen)}</span>${more} ${watch} ${tags}</div></div>
+      <div class="score" style="background:${scoreColor(a.score)}33;color:${scoreColor(a.score) === '#334155' ? '#94a3b8' : scoreColor(a.score)}" title="Importance out of 10">${a.score}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderSide(stats) {
+  const max = Math.max(1, ...Object.values(stats.categories));
+  $('catBars').innerHTML = ORDER.map(c => `<div class="bar-row"><span>${c}</span><div class="bar"><i style="width:${100 * (stats.categories[c] || 0) / max}%;background:${COLORS[c]}"></i></div><span style="text-align:right">${stats.categories[c] || 0}</span></div>`).join('');
+  const w = Object.entries(stats.watchlist);
+  const wmax = Math.max(1, ...w.map(x => x[1]));
+  $('watchBars').innerHTML = w.length ? w.slice(0, 8).map(([k, v]) => `<div class="bar-row"><span>${esc(k)}</span><div class="bar"><i style="width:${100 * v / wmax}%;background:#fbbf24"></i></div><span style="text-align:right">${v}</span></div>`).join('')
+    : '<div class="meta">No watchlist mentions in this period.</div>';
+  feedState = { total: stats.feeds.length, failing: stats.feeds.filter(f => f.last_error).length };
+  $('feeds').innerHTML = stats.feeds.map(f => {
+    const ok = !f.last_error;
+    return `<div class="feed"><span class="dot" style="background:${ok ? 'var(--pos)' : 'var(--neg)'}"></span><span>${esc(f.name)}</span>
+      <span class="n">${ok ? (f.last_count ?? 0) + ' items' : '<span class="err">failing</span>'}</span></div>`;
+  }).join('') || '<div class="meta">Waiting for the first scan…</div>';
+  drawMood(stats.by_hour.slice(0, 24).reverse());
+}
+
+function drawMood(hours) {
+  const c = $('moodChart'), r = c.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  c.width = r.width * dpr; c.height = r.height * dpr;
+  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const W = r.width, H = r.height, mid = H / 2, max = Math.max(1, ...hours.map(h => Math.max(h.positive, h.negative)));
+  const bw = W / hours.length;
+  ctx.strokeStyle = '#223049'; ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
+  hours.forEach((h, i) => {
+    const x = i * bw + 1.5, w = Math.max(2, bw - 3);
+    const ph = (mid - 6) * h.positive / max, nh = (mid - 6) * h.negative / max;
+    if (ph) { ctx.fillStyle = '#22c55e'; roundRect(ctx, x, mid - ph - 1, w, ph, 2); }
+    if (nh) { ctx.fillStyle = '#ef4444'; roundRect(ctx, x, mid + 1, w, nh, 2); }
+  });
+}
+function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); ctx.fill(); }
+
+function renderKpis(stats, status) {
+  $('kTotal').textContent = stats.total;
+  $('kTotalS').textContent = `last ${state.hours >= 48 ? state.hours / 24 + ' days' : state.hours + ' hours'}`;
+  const ecm = stats.categories.ECM || 0, dcm = stats.categories.DCM || 0;
+  $('kDeals').textContent = ecm + dcm;
+  $('kDealsS').textContent = `${ecm} equity · ${dcm} debt`;
+  const wsum = Object.values(stats.watchlist).reduce((a, b) => a + b, 0);
+  $('kWatch').textContent = wsum;
+  $('kWatchS').textContent = `${status.watchlist.length} names tracked`;
+  const m = stats.mood, label = m >= .15 ? 'Upbeat' : m <= -.15 ? 'Gloomy' : 'Mixed';
+  $('kMood').innerHTML = `${label} <span style="font-size:14px;color:var(--muted)">${m > 0 ? '+' : ''}${m.toFixed(2)}</span>`;
+  $('kMood').style.color = m >= .15 ? 'var(--pos)' : m <= -.15 ? 'var(--neg)' : 'var(--text)';
+  $('moodPin').style.left = `calc(${(m + 1) * 50}% - 2px)`;
+}
+
+function renderStatus(s) {
+  $('demo').style.display = s.demo ? 'inline-block' : 'none';
+  $('dot').classList.toggle('busy', !!s.scanning);
+  if (s.demo) { $('statusText').textContent = 'Demo mode'; $('scanBtn').style.display = 'none'; return; }
+  const next = s.next_scan ? Math.max(0, Math.round((s.next_scan - Date.now() / 1000) / 60)) : null;
+  $('statusText').textContent = s.scanning ? 'Scanning feeds…'
+    : `Last scan ${s.last_scan ? ago(s.last_scan) : '—'}${next !== null ? ` · next in ${next}m` : ''}${s.alerts_on ? ' · 📱 alerts on' : ''}`;
+}
+
+async function loadList() {
+  const p = new URLSearchParams({ hours: state.hours, sort: state.sort, category: state.category, watch: state.watch ? 1 : '', q: state.q });
+  renderList(await (await fetch('/api/articles?' + p)).json());
+}
+
+async function load() {
+  try {
+    const [stats, status] = await Promise.all([
+      fetch('/api/stats?hours=' + state.hours).then(r => r.json()),
+      fetch('/api/status').then(r => r.json())]);
+    renderStatus(status); renderKpis(stats, status); renderCats(stats); renderSide(stats);
+    await loadList();
+  } catch (e) { $('statusText').textContent = 'Cannot reach the scanner – is it running?'; $('dot').style.background = 'var(--neg)'; }
+}
+window.addEventListener('resize', () => load());
+load(); setInterval(load, 60000);
+</script>
+</body>
+</html>

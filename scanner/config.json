@@ -1,0 +1,31 @@
+{
+  "poll_minutes": 10,
+  "keep_days": 14,
+
+  "watchlist": [
+    "Barclays", "Lloyds", "HSBC", "NatWest", "London Stock Exchange",
+    "Rolls-Royce", "BP", "Shell", "AstraZeneca", "Unilever"
+  ],
+
+  "alerts": {
+    "ntfy_topic": "",
+    "min_score": 6,
+    "watchlist_always": true
+  },
+
+  "feeds": [
+    {"name": "BBC Business", "url": "https://feeds.bbci.co.uk/news/business/rss.xml"},
+    {"name": "Guardian Business", "url": "https://www.theguardian.com/uk/business/rss"},
+    {"name": "Sky News Business", "url": "https://feeds.skynews.com/feeds/rss/business.xml"},
+    {"name": "CNBC Top News", "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114"},
+    {"name": "MarketWatch", "url": "https://feeds.content.dowjones.io/public/rss/mw_topstories"},
+    {"name": "Bank of England", "url": "https://www.bankofengland.co.uk/rss/news"},
+
+    {"name": "GN: London IPOs", "google_news": "IPO \"London Stock Exchange\" when:2d"},
+    {"name": "GN: Placings & raises", "google_news": "placing shares OR \"accelerated bookbuild\" OR \"rights issue\" OR fundraise when:2d"},
+    {"name": "GN: Bond issuance", "google_news": "\"bond sale\" OR \"bond issue\" OR \"debt offering\" OR eurobond when:2d"},
+    {"name": "GN: Profit warnings", "google_news": "\"profit warning\" OR \"cuts guidance\" when:2d"},
+    {"name": "GN: Tokenisation", "google_news": "tokenisation OR tokenization OR \"digital gilt\" OR \"digital bond\" when:3d"},
+    {"name": "GN: AI in markets", "google_news": "AI \"capital markets\" OR \"investment bank\" AI when:3d"}
+  ]
+}
